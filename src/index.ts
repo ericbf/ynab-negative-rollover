@@ -13,7 +13,7 @@ import clear from "./functions/clear"
 import marketValue from "./functions/market-value"
 import dotenv from "dotenv-flow"
 
-dotenv.config()
+dotenv.config({ silent: true })
 
 /** This is the YNAB access token. */
 export let token =
