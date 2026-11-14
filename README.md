@@ -53,7 +53,7 @@ This can be run with `node --env-file=.env [--env-file=.env.local] .
 
 > Before you run make sure you build it with `pnpm build`.
 
-- `schedule`: starts a daemon in the foreground to run apply every 2 minutes.
+- `schedule`: starts a daemon in the foreground. Every 2 minutes it checks the plan for changes with one request, and runs apply only when something changed. Zero-amount rollover transactions are deleted a few at a time while the hourly request budget has room.
 - `apply`: runs the script to apply the rollover amounts to your budget.
 - `market-value`: checks the latest market value of currencies that are noted in account
   notes and updates the account balance based on that value.

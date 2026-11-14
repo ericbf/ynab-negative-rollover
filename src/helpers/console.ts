@@ -1,5 +1,5 @@
 import appRoot from "app-root-path"
-import stackTrace from "stack-trace"
+import { get as getStack } from "stack-trace"
 
 Error.stackTraceLimit = 100
 
@@ -44,14 +44,16 @@ export function make<T extends ConsoleMethods>(
 		let stack: string | undefined
 
 		if (stackLevel != undefined) {
-			const frames = stackTrace.get()
+			const frames = getStack()
 			const site = frames[stackLevel] || frames.last!
 			const file = site.getFileName().split(`${appRoot.path}/`)[1]
 
 			stack = ` ${file}:${site.getLineNumber()}:${site.getColumnNumber()}`
 		}
 
-		console[which](new Date().toISOString(), `[${prefix}]${stack || ``}`, ...args)
+		const write = console[which] as (...data: any[]) => void
+
+		write(new Date().toISOString(), `[${prefix}]${stack || ``}`, ...args)
 	}
 }
 

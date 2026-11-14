@@ -2,29 +2,27 @@
 	"compilerOptions": {
 		"target": "ES2016",
 		"module": "commonjs",
-		"lib": ["es2016"],
+		"lib": ["es2019"],
 		"sourceMap": true,
 		"outDir": "./build",
 		"rootDir": "./src",
-		"baseUrl": ".",
 		"strict": true,
 		"noUnusedLocals": true,
 		"noUnusedParameters": true,
 		"noImplicitReturns": true,
 		"noImplicitAny": true,
 		"noFallthroughCasesInSwitch": false,
-		"moduleResolution": "node",
+		"moduleResolution": "bundler",
 		"esModuleInterop": true,
 		"resolveJsonModule": true,
 		"skipLibCheck": true,
 		"noUncheckedIndexedAccess": true,
+		"types": ["node"],
 		"paths": {
-			"*": ["src/types/*"],
-			"@src": ["src"],
-			"@src/": ["src/"],
-			"@src/*": ["src/*"]
+			"@src": ["./src"],
+			"@src/": ["./src/"],
+			"@src/*": ["./src/*"]
 		}
 	},
-	"include": ["src"],
-	"types": ["node"]
+	"include": ["src"]
 }

@@ -5,9 +5,11 @@ import storage from "node-persist"
 import path from "path"
 import * as ynab from "ynab"
 
-import { error } from "./helpers/console"
+import { error, log } from "./helpers/console"
+import { installRequestCounter, loadRequestLog } from "./helpers/requests"
 import prompt from "./helpers/prompt"
 import apply from "./functions/apply"
+import watch from "./functions/watch"
 import zero from "./functions/zero"
 import clear from "./functions/clear"
 import marketValue from "./functions/market-value"
@@ -27,6 +29,8 @@ export let token =
 /** Whether we are currently debugging. */
 export const debug = process.env.DEBUG === "true"
 
+installRequestCounter()
+
 /** The YNAB API. */
 export const api = new ynab.API(token)
 
@@ -40,6 +44,7 @@ export const env = {
 	budget: process.env.BUDGET_ID || `last-used`,
 	rolloverPayee: process.env.ROLLOVER_PAYEE || `Budget rollover`,
 	rolloverAccount: process.env.ROLLOVER_ACCOUNT || `Budget rollover`,
+	cashAccount: process.env.CASH_ACCOUNT || `Cash`,
 	rolloverCategory: process.env.ROLLOVER_CATEGORY || `Rollover offset`,
 	futureCategory: process.env.FUTURE_CATEGORY || `Future budgeted`,
 	inflowsCategory: process.env.INFLOWS_CATEGORY || `Inflow: Ready to Assign`,
@@ -52,6 +57,7 @@ export const env = {
 export type Key = keyof typeof Key
 export const Key = {
 	rolloverAccountId: `${env.budget}_account_${env.rolloverAccount}`,
+	cashAccountId: `${env.budget}_account_${env.cashAccount}`,
 	rolloverPayeeId: `${env.budget}_payee_${env.rolloverPayee}`,
 	paymentsRolloverAndInflowsGroupIds: `${env.budget}_paymentsGroup_${
 		env.creditCardPayments
@@ -61,17 +67,43 @@ export const Key = {
 	monthsKnowledge: `${env.budget}_months_knowledge`,
 	monthsData: `${env.budget}_months_data`,
 	rolloverTransactionsKnowledge: `${env.budget}_rollover_transactions_knowledge`,
-	rolloverTransactionsData: `${env.budget}_rollover_transactions_data`
+	rolloverTransactionsData: `${env.budget}_rollover_transactions_data`,
+	planKnowledge: `${env.budget}_plan_knowledge`
 } as const
 
 async function run() {
+	await Storage
+	await loadRequestLog()
+
 	const action = process.argv[2]
 
 	switch (action) {
-		case `schedule`:
-			cron.schedule(`*/2 * * * *`, apply)
+		case `schedule`: {
+			let running = false
+			const tick = () => {
+				if (running) {
+					return
+				}
+
+				running = true
+				void watch()
+					.catch((err) =>
+						error(
+							`Scheduled run failed:`,
+							err?.error?.detail || err?.detail || err?.message || err
+						)
+					)
+					.finally(() => {
+						running = false
+					})
+			}
+
+			cron.schedule(`*/2 * * * *`, tick)
+			tick()
+			log(`Watching for plan changes every 2 minutes.`)
 
 			return
+		}
 		case `apply`:
 			return apply()
 		case `zero`:
